@@ -1,13 +1,19 @@
-
-import React, { useRef, useCallback } from 'react';
+import React, { useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
+import { TextStyle } from '../types';
 
 interface MemeCanvasProps {
   imageSrc: string | null;
   topText: string;
   bottomText: string;
+  topTextStyle: TextStyle;
+  bottomTextStyle: TextStyle;
 }
 
-export const MemeCanvas: React.FC<MemeCanvasProps> = ({ imageSrc, topText, bottomText }) => {
+export interface MemeCanvasHandles {
+  download: () => void;
+}
+
+export const MemeCanvas = forwardRef<MemeCanvasHandles, MemeCanvasProps>(({ imageSrc, topText, bottomText, topTextStyle, bottomTextStyle }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -28,28 +34,33 @@ export const MemeCanvas: React.FC<MemeCanvasProps> = ({ imageSrc, topText, botto
 
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    // Style the text
-    const fontSize = Math.floor(canvas.width / 10);
-    ctx.font = `bold ${fontSize}px Impact, sans-serif`;
-    ctx.fillStyle = 'white';
+    const scale = canvas.width / 600;
+
+    // Draw top text
+    const topFontSize = topTextStyle.fontSize * scale;
+    ctx.font = `bold ${topFontSize}px "${topTextStyle.fontFamily}", sans-serif`;
+    ctx.fillStyle = topTextStyle.color;
     ctx.strokeStyle = 'black';
-    ctx.lineWidth = fontSize / 20;
+    ctx.lineWidth = topFontSize / 20;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
-    // Draw top text
     const topY = canvas.height * 0.05;
     ctx.strokeText(topText.toUpperCase(), canvas.width / 2, topY);
     ctx.fillText(topText.toUpperCase(), canvas.width / 2, topY);
 
     // Draw bottom text
+    const bottomFontSize = bottomTextStyle.fontSize * scale;
+    ctx.font = `bold ${bottomFontSize}px "${bottomTextStyle.fontFamily}", sans-serif`;
+    ctx.fillStyle = bottomTextStyle.color;
+    ctx.lineWidth = bottomFontSize / 20;
     ctx.textBaseline = 'bottom';
     const bottomY = canvas.height * 0.95;
     ctx.strokeText(bottomText.toUpperCase(), canvas.width / 2, bottomY);
     ctx.fillText(bottomText.toUpperCase(), canvas.width / 2, bottomY);
-  }, [topText, bottomText]);
+  }, [topText, bottomText, topTextStyle, bottomTextStyle]);
 
-  const handleDownload = () => {
+  const handleDownload = useCallback(() => {
     drawCanvas();
     const canvas = canvasRef.current;
     if (canvas) {
@@ -58,7 +69,11 @@ export const MemeCanvas: React.FC<MemeCanvasProps> = ({ imageSrc, topText, botto
       link.href = canvas.toDataURL('image/png');
       link.click();
     }
-  };
+  }, [drawCanvas]);
+
+  useImperativeHandle(ref, () => ({
+    download: handleDownload
+  }));
 
   return (
     <div className="w-full flex flex-col items-center gap-4">
@@ -74,12 +89,18 @@ export const MemeCanvas: React.FC<MemeCanvasProps> = ({ imageSrc, topText, botto
                 onLoad={drawCanvas}
             />
             <div className="absolute top-0 left-0 right-0 p-2 sm:p-4 text-center break-words" style={{ textShadow: '2px 2px 4px #000' }}>
-              <span className="text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase" style={{ fontFamily: 'Impact, sans-serif' }}>
+              <span 
+                className="text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase" 
+                style={{ fontFamily: `'${topTextStyle.fontFamily}', sans-serif`, color: topTextStyle.color }}
+              >
                 {topText}
               </span>
             </div>
             <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-4 text-center break-words" style={{ textShadow: '2px 2px 4px #000' }}>
-              <span className="text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase" style={{ fontFamily: 'Impact, sans-serif' }}>
+              <span 
+                className="text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase" 
+                style={{ fontFamily: `'${bottomTextStyle.fontFamily}', sans-serif`, color: bottomTextStyle.color }}
+              >
                 {bottomText}
               </span>
             </div>
@@ -91,14 +112,6 @@ export const MemeCanvas: React.FC<MemeCanvasProps> = ({ imageSrc, topText, botto
         )}
       </div>
       <canvas ref={canvasRef} className="hidden" />
-      <button
-        onClick={handleDownload}
-        disabled={!imageSrc}
-        className="w-full max-w-[600px] bg-green-600 hover:bg-green-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 shadow-md flex items-center justify-center gap-2"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-        Download Meme
-      </button>
     </div>
   );
-};
+});

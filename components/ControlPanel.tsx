@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { TRENDING_TEMPLATES } from '../constants';
-import { MemeTemplate } from '../types';
+import { MemeTemplate, TextStyle } from '../types';
 import { Spinner } from './Spinner';
 
 interface ControlPanelProps {
@@ -10,20 +10,27 @@ interface ControlPanelProps {
   onTopTextChange: (text: string) => void;
   bottomText: string;
   onBottomTextChange: (text: string) => void;
+  topTextStyle: TextStyle;
+  onTopTextStyleChange: (style: TextStyle) => void;
+  bottomTextStyle: TextStyle;
+  onBottomTextStyleChange: (style: TextStyle) => void;
   onGenerateCaptions: () => void;
   isGeneratingCaptions: boolean;
   suggestedCaptions: string[];
   onEditImage: (prompt: string) => void;
   isEditingImage: boolean;
+  onDownload: () => void;
+  imageSrc: string | null;
 }
 
 const TEMPLATES_PER_PAGE = 4;
+const FONT_FACES = ['Impact', 'Arial', 'Comic Sans MS', 'Helvetica', 'Times New Roman', 'Verdana'];
 
 const presetPrompts = [
-    { label: '✨ Enhance Colors', prompt: 'Enhance the colors to make them more vibrant and vivid.' },
-    { label: '🎨 Cartoonify', prompt: 'Turn the image into a cartoon or comic book style.' },
-    { label: '🎞️ Retro Filter', prompt: 'Apply a retro, vintage-style filter to the image.' },
-    { label: '✂️ Remove Background', prompt: 'Remove the background, leaving only the main subject.' },
+    { label: 'Enhance Colors ✨', prompt: 'Enhance the colors to make them more vibrant and vivid.' },
+    { label: 'Cartoonify 🎨', prompt: 'Turn the image into a cartoon or comic book style.' },
+    { label: 'Retro Filter 🎞️', prompt: 'Apply a retro, vintage-style filter to the image.' },
+    { label: 'Remove Background ✂️', prompt: 'Remove the background, leaving only the main subject.' },
 ];
 
 
@@ -34,11 +41,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onTopTextChange,
   bottomText,
   onBottomTextChange,
+  topTextStyle,
+  onTopTextStyleChange,
+  bottomTextStyle,
+  onBottomTextStyleChange,
   onGenerateCaptions,
   isGeneratingCaptions,
   suggestedCaptions,
   onEditImage,
   isEditingImage,
+  onDownload,
+  imageSrc,
 }) => {
   const [editPrompt, setEditPrompt] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -142,9 +155,53 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       {/* Step 2: Add Text */}
       <div>
         <h2 className="text-xl font-semibold mb-4 border-b-2 border-purple-500 pb-2">2. Add Text</h2>
-        <div className="space-y-4">
-          <input type="text" value={topText} onChange={(e) => onTopTextChange(e.target.value)} placeholder="Top Text" className="w-full p-3 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
-          <input type="text" value={bottomText} onChange={(e) => onBottomTextChange(e.target.value)} placeholder="Bottom Text" className="w-full p-3 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        <div className="space-y-6">
+          {/* Top Text Controls */}
+          <div className="p-4 bg-gray-700/50 rounded-lg">
+            <h3 className="font-semibold text-md mb-3">Top Text</h3>
+            <div className="space-y-4">
+              <input type="text" value={topText} onChange={(e) => onTopTextChange(e.target.value)} placeholder="Top Text" className="w-full p-3 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="top-font-family" className="block text-sm font-medium text-gray-400 mb-1">Font</label>
+                  <select id="top-font-family" value={topTextStyle.fontFamily} onChange={(e) => onTopTextStyleChange({...topTextStyle, fontFamily: e.target.value})} className="w-full p-2 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm">
+                    {FONT_FACES.map(font => <option key={font} value={font}>{font}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="top-font-size" className="block text-sm font-medium text-gray-400 mb-1">Size</label>
+                  <input type="number" id="top-font-size" value={topTextStyle.fontSize} onChange={(e) => onTopTextStyleChange({...topTextStyle, fontSize: parseInt(e.target.value, 10) || 50})} min="10" max="150" className="w-full p-2 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label htmlFor="top-font-color" className="block text-sm font-medium text-gray-400 mb-1">Color</label>
+                  <input type="color" id="top-font-color" value={topTextStyle.color} onChange={(e) => onTopTextStyleChange({...topTextStyle, color: e.target.value})} className="w-full h-[42px] p-1 bg-gray-700 rounded-md border border-gray-600 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
+           {/* Bottom Text Controls */}
+          <div className="p-4 bg-gray-700/50 rounded-lg">
+            <h3 className="font-semibold text-md mb-3">Bottom Text</h3>
+            <div className="space-y-4">
+              <input type="text" value={bottomText} onChange={(e) => onBottomTextChange(e.target.value)} placeholder="Bottom Text" className="w-full p-3 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="bottom-font-family" className="block text-sm font-medium text-gray-400 mb-1">Font</label>
+                  <select id="bottom-font-family" value={bottomTextStyle.fontFamily} onChange={(e) => onBottomTextStyleChange({...bottomTextStyle, fontFamily: e.target.value})} className="w-full p-2 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm">
+                    {FONT_FACES.map(font => <option key={font} value={font}>{font}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="bottom-font-size" className="block text-sm font-medium text-gray-400 mb-1">Size</label>
+                  <input type="number" id="bottom-font-size" value={bottomTextStyle.fontSize} onChange={(e) => onBottomTextStyleChange({...bottomTextStyle, fontSize: parseInt(e.target.value, 10) || 50})} min="10" max="150" className="w-full p-2 bg-gray-700 rounded-md border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label htmlFor="bottom-font-color" className="block text-sm font-medium text-gray-400 mb-1">Color</label>
+                  <input type="color" id="bottom-font-color" value={bottomTextStyle.color} onChange={(e) => onBottomTextStyleChange({...bottomTextStyle, color: e.target.value})} className="w-full h-[42px] p-1 bg-gray-700 rounded-md border border-gray-600 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       
@@ -179,17 +236,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <div className="bg-gray-900/50 p-4 rounded-lg">
           <h3 className="font-semibold text-lg mb-3">AI Image Editor</h3>
           <p className="text-gray-400 text-sm mb-4">Describe the changes you want to make. Or try a preset:</p>
-          <div className="flex flex-wrap gap-2 mb-4">
-            {presetPrompts.map(({ label, prompt }) => (
-                <button
-                key={label}
-                onClick={() => handlePresetClick(prompt)}
-                disabled={isEditingImage}
-                className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold py-1 px-3 rounded-full transition-colors duration-200"
-                >
-                {label}
-                </button>
-            ))}
+          <div className="overflow-x-auto pb-2 mb-2">
+            <div className="flex flex-nowrap gap-2">
+                {presetPrompts.map(({ label, prompt }) => (
+                    <button
+                    key={label}
+                    onClick={() => handlePresetClick(prompt)}
+                    disabled={isEditingImage}
+                    className="flex-shrink-0 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold py-1 px-3 rounded-full transition-colors duration-200"
+                    >
+                    {label}
+                    </button>
+                ))}
+            </div>
           </div>
           <form onSubmit={handleEditSubmit} className="space-y-4">
             <input
@@ -208,6 +267,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             </button>
           </form>
         </div>
+      </div>
+
+      {/* Step 4: Download Meme */}
+      <div>
+        <h2 className="text-xl font-semibold mb-4 border-b-2 border-green-500 pb-2">4. Download Meme</h2>
+        <button
+          onClick={onDownload}
+          disabled={!imageSrc}
+          className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 shadow-md flex items-center justify-center gap-2"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          Download Meme
+        </button>
       </div>
     </div>
   );

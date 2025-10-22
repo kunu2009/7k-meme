@@ -1,19 +1,30 @@
-
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { ControlPanel } from './components/ControlPanel';
-import { MemeCanvas } from './components/MemeCanvas';
+import { MemeCanvas, MemeCanvasHandles } from './components/MemeCanvas';
 import { generateCaptions, editImage } from './services/geminiService';
-import { MemeTemplate } from './types';
+import { MemeTemplate, TextStyle } from './types';
 import { TRENDING_TEMPLATES } from './constants';
 
 const App: React.FC = () => {
   const [imageSrc, setImageSrc] = useState<string | null>(TRENDING_TEMPLATES[0].url);
   const [topText, setTopText] = useState<string>('Top Text');
   const [bottomText, setBottomText] = useState<string>('Bottom Text');
+  const [topTextStyle, setTopTextStyle] = useState<TextStyle>({
+    fontSize: 50,
+    fontFamily: 'Impact',
+    color: '#FFFFFF',
+  });
+  const [bottomTextStyle, setBottomTextStyle] = useState<TextStyle>({
+    fontSize: 50,
+    fontFamily: 'Impact',
+    color: '#FFFFFF',
+  });
   const [suggestedCaptions, setSuggestedCaptions] = useState<string[]>([]);
   const [isGeneratingCaptions, setIsGeneratingCaptions] = useState<boolean>(false);
   const [isEditingImage, setIsEditingImage] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const memeCanvasRef = useRef<MemeCanvasHandles>(null);
 
   const handleImageUpload = (file: File) => {
     const reader = new FileReader();
@@ -73,6 +84,10 @@ const App: React.FC = () => {
     }
   }, [imageSrc]);
 
+  const handleDownload = () => {
+    memeCanvasRef.current?.download();
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100 font-sans p-4 sm:p-6 lg:p-8">
       <header className="text-center mb-8">
@@ -95,9 +110,12 @@ const App: React.FC = () => {
       <main className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
         <div className="lg:order-2 flex justify-center items-start">
            <MemeCanvas 
+            ref={memeCanvasRef}
             imageSrc={imageSrc} 
             topText={topText} 
-            bottomText={bottomText} 
+            bottomText={bottomText}
+            topTextStyle={topTextStyle}
+            bottomTextStyle={bottomTextStyle}
           />
         </div>
         <div className="lg:order-1">
@@ -108,11 +126,17 @@ const App: React.FC = () => {
             onTopTextChange={setTopText}
             bottomText={bottomText}
             onBottomTextChange={setBottomText}
+            topTextStyle={topTextStyle}
+            onTopTextStyleChange={setTopTextStyle}
+            bottomTextStyle={bottomTextStyle}
+            onBottomTextStyleChange={setBottomTextStyle}
             onGenerateCaptions={handleGenerateCaptions}
             isGeneratingCaptions={isGeneratingCaptions}
             suggestedCaptions={suggestedCaptions}
             onEditImage={handleEditImage}
             isEditingImage={isEditingImage}
+            onDownload={handleDownload}
+            imageSrc={imageSrc}
           />
         </div>
       </main>
